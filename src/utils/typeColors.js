@@ -1,0 +1,43 @@
+export const TYPE_COLORS = {
+  normal:   '#9EA0A1',
+  fire:     '#E8554E',
+  water:    '#4A90D9',
+  electric: '#F5CF00',
+  grass:    '#48B069',
+  ice:      '#5DC8E0',
+  fighting: '#CE4069',
+  poison:   '#A45EBF',
+  ground:   '#D97945',
+  flying:   '#8FA8DD',
+  psychic:  '#F7637A',
+  bug:      '#91B420',
+  rock:     '#C5B78C',
+  ghost:    '#6970C3',
+  dragon:   '#006FC9',
+  dark:     '#5A5465',
+  steel:    '#5A8EA2',
+  fairy:    '#EC8FE6',
+};
+
+export const TYPE_NAMES_ES = {
+  normal:   'Normal',
+  fire:     'Fuego',
+  water:    'Agua',
+  electric: 'Eléctrico',
+  grass:    'Planta',
+  ice:      'Hielo',
+  fighting: 'Lucha',
+  poison:   'Veneno',
+  ground:   'Tierra',
+  flying:   'Volador',
+  psychic:  'Psíquico',
+  bug:      'Bicho',
+  rock:     'Roca',
+  ghost:    'Fantasma',
+  dragon:   'Dragón',
+  dark:     'Siniestro',
+  steel:    'Acero',
+  fairy:    'Hada',
+};
+
+export const getTypeColor = (type) => TYPE_COLORS[type] ?? '#777';
