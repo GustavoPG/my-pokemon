@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { getAllPokemon, getPokemon, officialArt, getIdFromUrl } from '../utils/api';
+import { getAllPokemon, getPokemon, officialArt, getIdFromUrl, playCry } from '../utils/api';
+import { getHighScore, saveHighScore } from '../utils/storage';
 
 const TIMER = 15;
 const ROUNDS = 10;
+const GAME_ID = 'whos-that';
 
 export default function WhosThat({ onBack }) {
   const [phase, setPhase] = useState('idle');
@@ -13,6 +15,8 @@ export default function WhosThat({ onBack }) {
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(0);
   const [result, setResult] = useState(null);
+  const [prevBest, setPrevBest] = useState(0);
+  const [isNewRecord, setIsNewRecord] = useState(false);
   const usedIds = useRef(new Set());
   const inputRef = useRef(null);
 
@@ -22,13 +26,10 @@ export default function WhosThat({ onBack }) {
     );
   }, []);
 
-  // Countdown using timeLeft as dependency (avoids stale closure)
+  // Countdown using timeLeft as dep to avoid stale closure
   useEffect(() => {
     if (phase !== 'playing') return;
-    if (timeLeft === 0) {
-      doReveal('timeout');
-      return;
-    }
+    if (timeLeft === 0) { doReveal('timeout'); return; }
     const t = setTimeout(() => setTimeLeft(prev => prev - 1), 1000);
     return () => clearTimeout(t);
   }, [phase, timeLeft]);
@@ -37,7 +38,12 @@ export default function WhosThat({ onBack }) {
     if (phase === 'playing') inputRef.current?.focus();
   }, [phase]);
 
-  const startRound = async (currentRound) => {
+  // Play cry when revealed
+  useEffect(() => {
+    if (phase === 'revealed' && current) playCry(current);
+  }, [phase]);
+
+  const startRound = async () => {
     setPhase('loading');
     const available = master.filter(p => !usedIds.current.has(getIdFromUrl(p.url)));
     const pick = available[Math.floor(Math.random() * available.length)];
@@ -71,39 +77,60 @@ export default function WhosThat({ onBack }) {
     const nextRound = round + 1;
     setRound(nextRound);
     if (nextRound >= ROUNDS) {
-      setPhase('done');
+      endGame();
     } else {
-      startRound(nextRound);
+      startRound();
     }
   };
+
+  const endGame = () => {
+    // score state is updated by the time the user clicks "next" (it's a committed render)
+    setPhase('calc'); // temp phase to compute final score
+  };
+
+  // We need the final score. Use useEffect to catch when phase = 'calc'
+  useEffect(() => {
+    if (phase !== 'calc') return;
+    const prev = getHighScore(GAME_ID);
+    setPrevBest(prev);
+    // score here is the latest state value
+    const isNew = saveHighScore(GAME_ID, score);
+    setIsNewRecord(isNew);
+    setPhase('done');
+  }, [phase]); // eslint-disable-line
 
   const restart = () => {
     usedIds.current = new Set();
     setScore(0);
     setRound(0);
+    setIsNewRecord(false);
     setPhase('idle');
   };
 
   // ── SCREENS ──
 
-  if (phase === 'idle') return (
-    <div className="game-screen">
-      <div className="game-center">
-        <div className="game-icon">🎯</div>
-        <h1 className="game-title">¿Quién es ese Pokémon?</h1>
-        <p className="game-subtitle">
-          Adivina el Pokémon por su silueta.<br />
-          Tienes {TIMER} segundos por ronda. ¡El tiempo da puntos extra!
-        </p>
-        <button className="btn-primary" onClick={() => { setRound(0); setScore(0); startRound(0); }}>
-          Empezar
-        </button>
-        <button className="btn-ghost" onClick={onBack}>← Volver al menú</button>
+  if (phase === 'idle') {
+    const best = getHighScore(GAME_ID);
+    return (
+      <div className="game-screen">
+        <div className="game-center">
+          <div className="game-icon">🎯</div>
+          <h1 className="game-title">¿Quién es ese Pokémon?</h1>
+          <p className="game-subtitle">
+            Adivina el Pokémon por su silueta.<br />
+            {TIMER} segundos por ronda · más rápido = más puntos
+          </p>
+          {best > 0 && <p className="idle-best">🏆 Mejor marca: <strong>{best} pts</strong></p>}
+          <button className="btn-primary" onClick={() => { setRound(0); setScore(0); startRound(); }}>
+            Empezar
+          </button>
+          <button className="btn-ghost" onClick={onBack}>← Volver al menú</button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
 
-  if (phase === 'loading') return (
+  if (phase === 'loading' || phase === 'calc') return (
     <div className="game-screen">
       <div className="game-center">
         <div className="silhouette-placeholder" />
@@ -117,10 +144,14 @@ export default function WhosThat({ onBack }) {
     return (
       <div className="game-screen">
         <div className="game-center">
-          <div className="game-icon">🏆</div>
+          <div className="game-icon">{isNewRecord ? '🎉' : '🏆'}</div>
           <h1 className="game-title">¡Terminaste!</h1>
+          {isNewRecord && <p className="new-record-badge">¡Nuevo récord!</p>}
           <p className="game-result-score">{score} pts</p>
           <p className="game-subtitle">{stars} — {ROUNDS} rondas completadas</p>
+          {!isNewRecord && prevBest > 0 && (
+            <p className="prev-best">Tu récord: {prevBest} pts</p>
+          )}
           <button className="btn-primary" onClick={restart}>Jugar de nuevo</button>
           <button className="btn-ghost" onClick={onBack}>← Menú de juegos</button>
         </div>
@@ -142,10 +173,7 @@ export default function WhosThat({ onBack }) {
       <div className="whos-that-container">
         <div className="timer-wrap">
           <div className="timer-bar-bg">
-            <div
-              className={`timer-bar${isUrgent ? ' timer-bar--urgent' : ''}`}
-              style={{ '--pct': `${timerPct}%` }}
-            />
+            <div className={`timer-bar${isUrgent ? ' timer-bar--urgent' : ''}`} style={{ '--pct': `${timerPct}%` }} />
           </div>
           <span className={`timer-text${isUrgent ? ' timer-text--urgent' : ''}`}>{timeLeft}s</span>
         </div>

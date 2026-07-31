@@ -24,6 +24,16 @@ export const getIdFromUrl = (url) => {
 export const officialArt = (id) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 
+export function playCry(pokemon) {
+  const url = pokemon?.cries?.latest ?? pokemon?.cries?.legacy;
+  if (!url) return;
+  try {
+    const audio = new Audio(url);
+    audio.volume = 0.4;
+    audio.play().catch(() => {});
+  } catch {}
+}
+
 export const parseChain = (chain) => {
   const result = [];
   let node = chain;

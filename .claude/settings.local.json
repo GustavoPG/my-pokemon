@@ -3,7 +3,8 @@
     "allow": [
       "PowerShell(Get-ChildItem -Path \"C:\\\\GPARADA\\\\git\\\\my-pokemon\" -Recurse -Force | Select-Object FullName | ForEach-Object { $_.FullName.Replace\\('C:\\\\GPARADA\\\\git\\\\my-pokemon', ''\\).TrimStart\\('\\\\'\\) } | Sort-Object)",
       "Bash(npm run *)",
-      "Bash(npx vite *)"
+      "Bash(npx vite *)",
+      "Bash(netstat -ano)"
     ]
   }
 }
