@@ -153,13 +153,9 @@ img { display: block; max-width: 100%; }
 
 .type-filter {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
 }
-
-.type-filter::-webkit-scrollbar { display: none; }
 
 .type-chip {
   flex-shrink: 0;
@@ -386,10 +382,6 @@ img { display: block; max-width: 100%; }
 }
 
 .modal__close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -400,6 +392,7 @@ img { display: block; max-width: 100%; }
   align-items: center;
   justify-content: center;
   transition: var(--t);
+  flex-shrink: 0;
 }
 
 .modal__close:hover { background: rgba(0, 0, 0, 0.5); }
