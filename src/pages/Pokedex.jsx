@@ -18,7 +18,7 @@ export default function Pokedex() {
   const [selected, setSelected] = useState(null);
 
   const {
-    cards, loading, hasMore, loadingMore, loadMore,
+    cards, loading, hasMore, loadingMore, loadMore, error, retry,
     setSearch, type, setType, gen, setGen,
   } = usePokemonList({ favoriteIds: favorites, favoritesOnly: favOnly });
 
@@ -47,7 +47,12 @@ export default function Pokedex() {
       </div>
 
       {/* Grid */}
-      {loading ? (
+      {error ? (
+        <div className="empty-state">
+          <p>{error}</p>
+          <button className="load-more" onClick={retry}>Reintentar</button>
+        </div>
+      ) : loading ? (
         <div className="poke-grid">
           {Array.from({ length: 24 }).map((_, i) => (
             <div key={i} className="card-skeleton" />
